@@ -9,14 +9,15 @@ source:
   url: https://github.com/corrosion-rs/corrosion/archive/refs/tags/v${{ version }}.tar.gz
   sha256: e9e95b1ee2bad52681f347993fb1a5af5cce458c5ce8a2636c9e476e4babf8e3
   
-  # Remove the patch if it becomes unnecessary after being handled upstream
-  # Refer to https://github.com/corrosion-rs/corrosion/issues/663
   patches:
+    # Do not select an empty rustup toolchain; support modern Cargo custom targets.
+    - test-toolchain.patch
+    # Link native libraries used by Rust static libraries (upstream issue #663).
     - if: linux
       then: link-threads.patch
 
 build:
-  number: 1
+  number: 2
 
 requirements:
   build:

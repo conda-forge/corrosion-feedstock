@@ -10,6 +10,9 @@ if [[ ${build_platform} != ${target_platform} ]]; then
         linux-ppc64le)
             cargo_target_args="-DRust_CARGO_TARGET=powerpc64le-unknown-linux-gnu"
             ;;
+        linux-riscv64)
+            cargo_target_args="-DRust_CARGO_TARGET=riscv64gc-unknown-linux-gnu"
+            ;;
         osx-arm64)
             cargo_target_args="-DRust_CARGO_TARGET=aarch64-apple-darwin"
             ;;
@@ -41,7 +44,19 @@ cmake --build build --parallel ${CPU_COUNT}
 
 # Skipping tests in case of cross-compiling without emulator
 if [[ "${CONDA_BUILD_CROSS_COMPILATION:-}" != "1" || "${CROSSCOMPILING_EMULATOR:-}" != "" ]]; then
-    ctest -V --test-dir build --parallel ${CPU_COUNT}
+    if [[ ${build_platform} != ${target_platform} ]]; then
+        if [[ ${target_platform} == linux-ppc64le ]]; then
+            # The host cbindgen executable needs the build environment's libgcc.
+            export LD_LIBRARY_PATH="${BUILD_PREFIX}/lib${LD_LIBRARY_PATH:+:${LD_LIBRARY_PATH}}"
+        fi
+        # These nested builds use the host Rust target with the cross compiler.
+        ctest -V --test-dir build --parallel ${CPU_COUNT} -E '^(cbindgen_install|install_rust_bin)'
+    elif [[ ${target_platform} == osx-* ]]; then
+        # Rebuilding Rust std fails to link __floattihf; conda Rust is not a rustup proxy.
+        ctest -V --test-dir build --parallel ${CPU_COUNT} -E '^(custom_target|rustup_proxy)'
+    else
+        ctest -V --test-dir build --parallel ${CPU_COUNT}
+    fi
 fi
 
 cmake --install build

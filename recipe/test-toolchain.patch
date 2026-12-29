@@ -1,0 +1,66 @@
+diff --git a/test/ConfigureAndBuild.cmake b/test/ConfigureAndBuild.cmake
+index 9c73d32..8f42b91 100644
+--- a/test/ConfigureAndBuild.cmake
++++ b/test/ConfigureAndBuild.cmake
+@@ -30,6 +30,9 @@ cmake_parse_arguments(TEST "${options}" "${oneValueArgs}"
+                       "${multiValueArgs}" ${TEST_ARG_LIST} )
+ 
+ set(configure_args "")
++if(TEST_RUST_TOOLCHAIN)
++    list(APPEND configure_args "-DRust_TOOLCHAIN=${TEST_RUST_TOOLCHAIN}")
++endif()
+ if(TEST_CARGO_TARGET)
+     list(APPEND configure_args "-DRust_CARGO_TARGET=${TEST_CARGO_TARGET}")
+ endif()
+@@ -78,7 +81,6 @@ execute_process(
+     COMMAND
+         "${CMAKE_COMMAND}"
+             "-G${TEST_GENERATOR}"
+-            "-DRust_TOOLCHAIN=${TEST_RUST_TOOLCHAIN}"
+             --log-level Debug
+             ${configure_args}
+             ${TEST_PASS_THROUGH_ARGS}
+diff --git a/test/cpp2rust/cpp2rust/CMakeLists.txt b/test/cpp2rust/cpp2rust/CMakeLists.txt
+index 2a6fe13..4ccf6f5 100644
+--- a/test/cpp2rust/cpp2rust/CMakeLists.txt
++++ b/test/cpp2rust/cpp2rust/CMakeLists.txt
+@@ -30,3 +30,8 @@ set_target_properties(
+ )
+ 
+ corrosion_link_libraries(rust-exe cpp-lib cpp-lib2 cpp-lib3)
++
++# Use GNU ld for PowerPC ELFv2 relocations unsupported by the bundled rust-lld.
++if(Rust_CARGO_TARGET STREQUAL "powerpc64le-unknown-linux-gnu")
++    corrosion_add_target_local_rustflags(rust-exe "-Clink-arg=-fuse-ld=bfd")
++endif()
+diff --git a/test/custom_target/custom_target/CMakeLists.txt b/test/custom_target/custom_target/CMakeLists.txt
+index d6396bc..fcf0d4b 100644
+--- a/test/custom_target/custom_target/CMakeLists.txt
++++ b/test/custom_target/custom_target/CMakeLists.txt
+@@ -12,6 +12,12 @@ if(NOT "${Rust_CARGO_TARGET}" MATCHES ".json")
+ endif()
+ 
+ corrosion_import_crate(MANIFEST_PATH rust/Cargo.toml)
++
++if(Rust_VERSION VERSION_GREATER_EQUAL "1.100")
++    corrosion_set_cargo_flags(rust_lib "-Zjson-target-spec")
++    corrosion_set_cargo_flags(rust-bin "-Zjson-target-spec")
++endif()
++
+ corrosion_set_cargo_flags(rust_lib "-Zbuild-std")
+ # custom target triples require nightly features
+ corrosion_set_env_vars(rust_lib RUSTC_BOOTSTRAP=1)
+diff --git a/test/multitarget/multitarget/CMakeLists.txt b/test/multitarget/multitarget/CMakeLists.txt
+index 0d7a410..a7421f5 100644
+--- a/test/multitarget/multitarget/CMakeLists.txt
++++ b/test/multitarget/multitarget/CMakeLists.txt
+@@ -10,3 +10,9 @@ set_property(TARGET cpp-lib4 PROPERTY POSITION_INDEPENDENT_CODE ON)
+ corrosion_link_libraries(bin1 cpp-lib4)
+ corrosion_link_libraries(bin2 cpp-lib4)
+ corrosion_link_libraries(bin3 cpp-lib4)
++
++if(Rust_CARGO_TARGET STREQUAL "powerpc64le-unknown-linux-gnu")
++    foreach(bin bin1 bin2 bin3)
++        corrosion_add_target_local_rustflags(${bin} "-Clink-arg=-fuse-ld=bfd")
++    endforeach()
++endif()
