@@ -21,7 +21,7 @@ index 4587ec8..4036079 100644
  ExternalProject_Add(
          rust_lib
 diff --git a/test/custom_target/custom_target/CMakeLists.txt b/test/custom_target/custom_target/CMakeLists.txt
-index fcf0d4b..6497bc3 100644
+index fcf0d4b..e89a6e3 100644
 --- a/test/custom_target/custom_target/CMakeLists.txt
 +++ b/test/custom_target/custom_target/CMakeLists.txt
 @@ -11,6 +11,8 @@ if(NOT "${Rust_CARGO_TARGET}" MATCHES ".json")
@@ -33,9 +33,10 @@ index fcf0d4b..6497bc3 100644
  corrosion_import_crate(MANIFEST_PATH rust/Cargo.toml)
  
  if(Rust_VERSION VERSION_GREATER_EQUAL "1.100")
-@@ -26,4 +28,4 @@ corrosion_set_cargo_flags(rust-bin "-Zbuild-std")
+@@ -26,4 +28,6 @@ corrosion_set_cargo_flags(rust-bin "-Zbuild-std")
  corrosion_set_env_vars(rust-bin RUSTC_BOOTSTRAP=1)
  
  add_executable(test-exe main.cpp)
--target_link_libraries(test-exe PUBLIC rust_lib)
-+target_link_libraries(test-exe PUBLIC rust_lib Threads::Threads ${CMAKE_DL_LIBS})
++# The custom target cannot report its native libraries before std is built.
++target_link_libraries(rust_lib-static INTERFACE Threads::Threads ${CMAKE_DL_LIBS})
+ target_link_libraries(test-exe PUBLIC rust_lib)
