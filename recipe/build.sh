@@ -10,6 +10,9 @@ if [[ ${build_platform} != ${target_platform} ]]; then
         linux-ppc64le)
             cargo_target_args="-DRust_CARGO_TARGET=powerpc64le-unknown-linux-gnu"
             ;;
+        linux-riscv64)
+            cargo_target_args="-DRust_CARGO_TARGET=riscv64gc-unknown-linux-gnu"
+            ;;
         osx-arm64)
             cargo_target_args="-DRust_CARGO_TARGET=aarch64-apple-darwin"
             ;;
