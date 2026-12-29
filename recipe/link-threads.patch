@@ -21,7 +21,7 @@ index 4587ec8..4036079 100644
  ExternalProject_Add(
          rust_lib
 diff --git a/test/custom_target/custom_target/CMakeLists.txt b/test/custom_target/custom_target/CMakeLists.txt
-index fcf0d4b..485e51d 100644
+index fcf0d4b..6497bc3 100644
 --- a/test/custom_target/custom_target/CMakeLists.txt
 +++ b/test/custom_target/custom_target/CMakeLists.txt
 @@ -11,6 +11,8 @@ if(NOT "${Rust_CARGO_TARGET}" MATCHES ".json")
@@ -38,4 +38,4 @@ index fcf0d4b..485e51d 100644
  
  add_executable(test-exe main.cpp)
 -target_link_libraries(test-exe PUBLIC rust_lib)
-+target_link_libraries(test-exe PUBLIC rust_lib Threads::Threads)
++target_link_libraries(test-exe PUBLIC rust_lib Threads::Threads ${CMAKE_DL_LIBS})
