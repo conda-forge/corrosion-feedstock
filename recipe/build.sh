@@ -9,6 +9,8 @@ if [[ ${build_platform} != ${target_platform} ]]; then
             ;;
         linux-ppc64le)
             cargo_target_args="-DRust_CARGO_TARGET=powerpc64le-unknown-linux-gnu"
+            # The bundled rust-lld cannot link some PowerPC ELFv2 relocations.
+            export CARGO_TARGET_POWERPC64LE_UNKNOWN_LINUX_GNU_RUSTFLAGS="-C link-arg=-fuse-ld=bfd"
             ;;
         linux-riscv64)
             cargo_target_args="-DRust_CARGO_TARGET=riscv64gc-unknown-linux-gnu"
@@ -44,7 +46,12 @@ cmake --build build --parallel ${CPU_COUNT}
 
 # Skipping tests in case of cross-compiling without emulator
 if [[ "${CONDA_BUILD_CROSS_COMPILATION:-}" != "1" || "${CROSSCOMPILING_EMULATOR:-}" != "" ]]; then
-    ctest -V --test-dir build --parallel ${CPU_COUNT}
+    if [[ ${build_platform} != ${target_platform} ]]; then
+        # These nested builds use the host Rust target with the cross compiler.
+        ctest -V --test-dir build --parallel ${CPU_COUNT} -E '^(cbindgen_install|install_rust_bin)'
+    else
+        ctest -V --test-dir build --parallel ${CPU_COUNT}
+    fi
 fi
 
 cmake --install build
